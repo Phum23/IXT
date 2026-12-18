@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#6b4226">
+  <title>CMVC Coffee – สะสมแต้ม</title>
+  <link rel="icon" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>window.Html5Qrcode || document.write('<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"><\/script>')</script>
+
+  <script>
+    // =====================================================
+    //  วางลิงก์ Apps Script (ที่ลงท้ายด้วย /exec) ไว้ตรงนี้
+    // =====================================================
+    //  ชื่อร้าน: แก้ตรงนี้แล้วอัปโหลดขึ้น GitHub ก็เปลี่ยนทันที (ไม่ต้อง Deploy Apps Script)
+    const SHOP_NAME = 'CMVC Coffee';
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzdh1xhf--V50v8Wm2Ot5uM8IQPY5IT4rctnR1tfMB4_uL8xa2oAW3FNxloNc7cNegJYg/exec';
+  </script>
+
+  <style>
+    :root {
+      --bg: #f6efe6; --card: #fff; --brown: #6b4226; --brown-light: #a47551;
+      --cream: #f3e3cf; --text: #3b2a1e; --muted: #8a7563; --ok: #2f7d4a; --err: #b3261e;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 20px 16px 40px; font-family: 'Sarabun', sans-serif; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 440px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 18px; }
+    header .logo { font-size: 40px; }
+    header h1 { margin: 4px 0 0; font-size: 24px; color: var(--brown); }
+    header p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+    .card { background: var(--card); border-radius: 16px; padding: 22px 20px; box-shadow: 0 6px 24px rgba(107,66,38,.08); margin-bottom: 16px; }
+    .card h2 { margin: 0 0 8px; font-size: 18px; color: var(--brown); }
+    label { display: block; font-weight: 600; margin: 10px 0 6px; }
+    input, select { width: 100%; padding: 12px; font: inherit; font-size: 17px; border: 1px solid #d9c6b3; border-radius: 10px; background: #fffdfa; }
+    input:focus, select:focus { outline: none; border-color: var(--brown-light); box-shadow: 0 0 0 3px rgba(164,117,81,.2); }
+    button, .btn {
+      display: block; width: 100%; margin-top: 12px; padding: 12px; border: 0; border-radius: 10px;
+      font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none;
+      background: var(--brown); color: #fff;
+    }
+    .secondary { background: var(--cream) !important; color: var(--brown) !important; }
+    .gift { background: #c8862a !important; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    .check { display: flex; align-items: center; gap: 10px; font-weight: 600; margin: 4px 0 10px; }
+    .check input { width: 22px; height: 22px; }
+    .name { font-size: 20px; font-weight: 700; margin: 0; }
+    .meta { color: var(--muted); font-size: 14px; margin: 2px 0 14px; }
+    .stamps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 6px 0 14px; }
+    .stamp { aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+             border: 2px dashed #d9c6b3; color: #c9b39c; font-weight: 600; font-size: 14px; }
+    .stamp.on { border: 2px solid var(--brown); background: var(--cream); font-size: 20px; }
+    .stamp.free { border-color: #c8862a; color: #c8862a; font-size: 18px; }
+    .stamp.free.on { background: #c8862a; color: #fff; border-style: solid; }
+    .status { text-align: center; font-size: 16px; font-weight: 600; }
+    .banner { background: #fff4dd; border: 1px solid #f0cf8a; color: #8a5a00; padding: 10px 12px; border-radius: 10px;
+              text-align: center; font-weight: 700; margin-bottom: 10px; }
+    .qr { margin-top: 18px; padding-top: 16px; border-top: 1px dashed #e4d4c2; text-align: center; }
+    .qrimg { display: inline-block; padding: 12px; background: #fff; border-radius: 12px; border: 1px solid #eee; }
+    .qrimg img, .qrimg canvas { display: block; }
+    .qrid { margin-top: 8px; font-family: monospace; font-size: 15px; letter-spacing: 1px; color: var(--muted); }
+    .msg { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 15px; display: none; }
+    .msg.ok { display: block; background: #e3f3e8; color: var(--ok); }
+    .msg.err { display: block; background: #fbe4e2; color: var(--err); }
+    .msg.warn { display: block; background: #fff4dd; color: #8a5a00; }
+    .msg.info { display: block; background: #eef2f7; color: #334155; }
+    .hidden { display: none !important; }
+    .small { font-size: 13px; color: var(--muted); text-align: center; margin-top: 10px; }
+    #reader { margin-top: 10px; border-radius: 12px; overflow: hidden; }
+    #reader:empty { display: none; }
+    .flash { animation: flash 1s ease; }
+    @keyframes flash { 0% { box-shadow: 0 0 0 0 rgba(200,134,42,.8); } 100% { box-shadow: 0 0 0 18px rgba(200,134,42,0); } }
+
+    /* ===================== ดีไซน์ใหม่: บัตรสะสมแต้ม ===================== */
+    body {
+      background:
+        radial-gradient(circle at 15% 10%, rgba(200,134,42,.12), transparent 40%),
+        radial-gradient(circle at 90% 85%, rgba(107,66,38,.10), transparent 45%),
+        #f4ece2;
+      min-height: 100vh;
+    }
+    header .logo {
+      width: 64px; height: 64px; margin: 0 auto; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center; font-size: 32px;
+      background: linear-gradient(145deg, #7a4b2c, #4a2c18); box-shadow: 0 8px 20px rgba(74,44,24,.25);
+    }
+    header h1 { font-family: 'Prompt', sans-serif; font-weight: 600; letter-spacing: .3px; }
+    #pCard { border-radius: 24px; }
+
+    .loyalty {
+      background: #fffaf3; border-radius: 24px; overflow: hidden;
+      box-shadow: 0 14px 40px rgba(74,44,24,.16), 0 2px 6px rgba(74,44,24,.06);
+    }
+    .card .loyalty { box-shadow: none; border: 1px solid #efe2d2; }
+
+    .l-top {
+      position: relative; padding: 22px 22px 20px; color: #fbeedd;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(232,176,92,.35), transparent 55%),
+        linear-gradient(135deg, #5b3820 0%, #3a2314 100%);
+    }
+    .l-top::after {               /* ลายเม็ดกาแฟจาง ๆ */
+      content: '☕'; position: absolute; right: -6px; bottom: -18px; font-size: 96px; opacity: .08;
+      transform: rotate(-18deg); pointer-events: none;
+    }
+    .l-label { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; opacity: .7; }
+    .l-name { font-family: 'Prompt', sans-serif; font-size: 22px; font-weight: 600; margin: 2px 0 0; color: #fff; }
+    .l-meta { font-size: 13px; opacity: .7; margin-top: 2px; }
+    .l-count { display: flex; align-items: baseline; gap: 6px; margin-top: 16px; }
+    .l-count b { font-family: 'Prompt', sans-serif; font-size: 44px; line-height: 1; color: #f2c37a; }
+    .l-count span { font-size: 16px; opacity: .8; }
+    .l-bar { height: 8px; background: rgba(255,255,255,.14); border-radius: 99px; margin-top: 10px; overflow: hidden; }
+    .l-bar i { display: block; height: 100%; border-radius: 99px;
+               background: linear-gradient(90deg, #e8b05c, #f6d79b); transition: width .6s ease; }
+    .l-hint { font-size: 14px; margin-top: 8px; opacity: .9; }
+
+    .l-ribbon {
+      margin: 16px 18px 0; padding: 12px 14px; border-radius: 14px; text-align: center;
+      font-weight: 700; color: #6b4300; background: linear-gradient(135deg, #fde6b3, #f6cd7a);
+      box-shadow: 0 4px 14px rgba(200,134,42,.25); animation: glow 2s ease-in-out infinite;
+    }
+    @keyframes glow { 50% { box-shadow: 0 4px 22px rgba(200,134,42,.55); } }
+
+    .l-stamps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 20px 20px 6px; }
+    .l-stamp {
+      aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      border: 2px dashed #e0cdb8; color: #cdb8a1; font-family: 'Prompt', sans-serif; font-size: 15px;
+      background: #fff;
+    }
+    .l-stamp svg { width: 58%; height: 58%; }
+    .l-stamp.on {
+      border: 0; color: #fff3e2;
+      background: radial-gradient(circle at 30% 25%, #8a5634, #5b3820 70%);
+      box-shadow: inset 0 0 0 3px rgba(255,255,255,.15), 0 3px 8px rgba(74,44,24,.25);
+    }
+    .l-stamp.on:nth-child(odd) { transform: rotate(-8deg); }
+    .l-stamp.on:nth-child(even) { transform: rotate(6deg); }
+    .l-stamp.pop { animation: pop .6s cubic-bezier(.2,1.6,.4,1) both; }
+    @keyframes pop { 0% { transform: scale(2.2) rotate(-20deg); opacity: 0; } 100% { opacity: 1; } }
+
+    .l-reward {
+      display: flex; align-items: center; gap: 12px; margin: 10px 20px 20px; padding: 12px 14px;
+      border-radius: 14px; border: 2px dashed #e8c48a; background: #fff7ea; color: #8a5a00;
+    }
+    .l-reward .ico { font-size: 26px; filter: grayscale(.6); opacity: .7; }
+    .l-reward.on { border-style: solid; background: linear-gradient(135deg, #fde6b3, #f6cd7a); border-color: #e8b05c; }
+    .l-reward.on .ico { filter: none; opacity: 1; animation: wiggle 1.4s ease-in-out infinite; }
+    @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
+    .l-reward b { display: block; font-size: 15px; }
+    .l-reward small { font-size: 13px; opacity: .8; }
+
+    .l-tear { position: relative; height: 22px; }
+    .l-tear::before { content: ''; position: absolute; left: 22px; right: 22px; top: 50%; border-top: 2px dashed #e6d6c3; }
+    .l-tear::after, .l-tear span {
+      content: ''; position: absolute; top: 0; width: 22px; height: 22px; border-radius: 50%; background: #f4ece2;
+    }
+    .l-tear::after { right: -11px; }
+    .l-tear span { left: -11px; }
+    .card .l-tear::after, .card .l-tear span { background: #fff; }
+
+    .l-qr { padding: 10px 20px 24px; text-align: center; }
+    .l-qr .t { font-weight: 600; color: var(--brown); margin-bottom: 12px; }
+    .l-qr .qrimg { padding: 14px; border-radius: 18px; border: 0; box-shadow: 0 6px 18px rgba(74,44,24,.12); }
+    .l-qr .code {
+      display: inline-block; margin-top: 12px; padding: 5px 14px; border-radius: 99px;
+      background: #f3e6d6; color: #6b4226; font-family: monospace; font-size: 14px; letter-spacing: 2px;
+    }
+    .l-qr .small { margin-top: 10px; }
+        header .logo-img {
+      display: block; width: 104px; height: 104px; margin: 0 auto 4px;
+      border-radius: 50%; box-shadow: 0 10px 24px rgba(0,0,0,.22);
+    }
+        .shop-note {
+      margin-top: 22px; padding: 16px 18px; border-radius: 16px;
+      background: rgba(255,255,255,.6); border: 1px dashed #d9c6b3;
+    }
+    .shop-note h3 { margin: 0 0 6px; font-family: 'Prompt', sans-serif; font-size: 15px; font-weight: 600; color: var(--brown); }
+    .shop-note p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--muted); white-space: pre-line; }
+
+    /* ===== กล่องหมายเหตุท้ายบัตร ===== */
+    .note-card {
+      margin: 18px 0 4px; padding: 16px 18px 18px; border-radius: 20px; text-align: left;
+      background: rgba(255,255,255,.72); border: 1px solid #ecdcc9;
+      box-shadow: 0 8px 22px rgba(74,44,24,.08);
+    }
+    .note-head {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+      font-family: 'Prompt', sans-serif; font-weight: 600; font-size: 16px; color: var(--brown);
+    }
+    .note-ico {
+      width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      background: var(--brown); color: #fff3e2; font: 700 14px/1 'Prompt', sans-serif; font-style: italic;
+    }
+    .note-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+    .note-list li { display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.65; color: #6f5a49; }
+    .n-ico {
+      flex: 0 0 34px; height: 34px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+      background: var(--cream); font-size: 17px;
+    }
+    .note-list b { white-space: nowrap; color: var(--brown); font-weight: 700; background: linear-gradient(transparent 62%, rgba(232,176,92,.35) 0); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo-img" src="logo.png" alt="โลโก้ร้าน">
+    <h1 id="shopName">CMVC Coffee</h1>
+    <p id="subtitle">กำลังโหลด...</p>
+  </header>
+  <div id="globalMsg" class="msg"></div>
+
+  <!-- ================= หน้าลูกค้า: เช็กด้วยอีเมล ================= -->
+  <section id="customerView" class="hidden">
+    <!-- ===== สมัครสมาชิกใหม่ (ลูกค้าสมัครเอง) ===== -->
+    <div class="card" id="signupCard">
+      <h2>ยังไม่มีบัตร? สมัครสมาชิกฟรี</h2>
+      <label for="sName">ชื่อ</label>
+      <input id="sName" type="text" maxlength="40" autocomplete="name" placeholder="ชื่อเล่นหรือชื่อจริง">
+      <label for="sEmail">อีเมล</label>
+      <input id="sEmail" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com">
+      <input id="sHp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+      <label class="check" style="font-weight:400;font-size:14px;align-items:flex-start">
+        <input type="checkbox" id="sConsent" checked>
+        <span>ยินยอมให้ร้านเก็บชื่อและอีเมลของฉัน เพื่อใช้สะสมแต้มเท่านั้น</span>
+      </label>
+      <button id="sBtn">สมัครและรับบัตร</button>
+      <div id="sMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <label for="cPhone">อีเมล</label>
+      <input id="cPhone" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com">
+      <button id="cBtn">ดูบัตรสะสมแต้ม</button>
+      <div id="cMsg" class="msg"></div>
+    </div>
+  </section>
+
+  <!-- ================= บัตรส่วนตัว ================= -->
+  <section id="cardView" class="hidden">
+    <div id="pCard"><div class="card"><p class="status">กำลังโหลด...</p></div></div>
+    <div id="pMsg" class="msg"></div>
+    <!-- ===== หมายเหตุท้ายบัตร: แก้ข้อความหรือเพิ่มข้อ (<li>) ได้ที่นี่ ===== -->
+    <div class="note-card">
+      <div class="note-head"><span class="note-ico">i</span><span>หมายเหตุ</span></div>
+      <ul class="note-list">
+        <li><span class="n-ico">☕</span><span>แก้วฟรีที่สามารถแลกได้มีราคา<b>ไม่เกิน 40 บาท</b></span></li>
+        <li><span class="n-ico">📅</span><span>สิทธิ์การแลกแก้วฟรีสามารถแลกได้<b>ครั้งเดียวต่อเดือน</b>และจะสามารถกลับมาใช้สิทธิ์อีกครั้งเมื่อเริ่มเดือนใหม่</span></li>
+      </ul>
+    </div>
+    <button id="pSwitch" class="secondary">ไม่ใช่บัตรของฉัน / เปลี่ยนอีเมล</button>
+  </section>
+
+  <!-- ================= หน้าพนักงาน ================= -->
+  <section id="staffView" class="hidden">
+    <div id="loginBox" class="card">
+      <label for="pin">PIN พนักงาน</label>
+      <input id="pin" type="password" inputmode="numeric">
+      <button id="loginBtn">เข้าสู่ระบบ</button>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+
+    <div id="staffPanel" class="hidden">
+      <div class="card">
+        <h2>สแกน QR ลูกค้า</h2>
+        <label class="check"><input type="checkbox" id="autoAdd" checked> สแกนแล้วเพิ่มแต้มอัตโนมัติ</label>
+        <div class="row">
+          <span>จำนวนแก้วต่อการสแกน</span>
+          <select id="autoN"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>
+        </div>
+        <label class="btn secondary" style="font-weight:600">🖼️ สแกนจากรูปถ่าย
+          <input type="file" id="fileScan" accept="image/*" capture="environment" hidden>
+        </label>
+        <input id="scanInput" placeholder="เครื่องสแกนบาร์โค้ด / พิมพ์รหัส แล้วกด Enter" style="margin-top:12px">
+        <div id="reader-file" class="hidden"></div>
+        <div id="scanMsg" class="msg"></div>
+      </div>
+
+      <div class="card">
+        <h2>ค้นหาด้วยอีเมล / สมัครใหม่</h2>
+        <input id="sPhone" type="email" inputmode="email" placeholder="name@example.com">
+        <button id="findBtn" class="secondary">ค้นหา</button>
+        <div id="sMsg" class="msg"></div>
+      </div>
+
+      <div id="regBox" class="card hidden">
+        <p class="name">ยังไม่มีอีเมลนี้ในระบบ</p>
+        <p class="meta">สมัครสมาชิกใหม่ด้วยอีเมล <b id="regPhone"></b></p>
+        <label for="regName">ชื่อลูกค้า</label>
+        <input id="regName" placeholder="เช่น สมชาย">
+        <button id="regBtn">สมัครสมาชิก</button>
+      </div>
+
+      <div id="custBox" class="card hidden">
+        <div id="sCard"></div>
+        <div class="row">
+          <button data-add="1">+1 แก้ว</button>
+          <button data-add="2">+2 แก้ว</button>
+          <button data-add="3">+3 แก้ว</button>
+        </div>
+        <div class="row">
+          <input id="addN" type="number" min="1" max="50" placeholder="จำนวนแก้ว" style="margin-top:12px">
+          <button id="addNBtn" class="secondary">เพิ่ม</button>
+        </div>
+        <input id="redeemMenu" placeholder="เมนูที่แลกฟรี เช่น ลาเต้เย็น" style="margin-top:12px">
+        <button id="redeemBtn" class="gift">🎁 แลกฟรี 1 แก้ว</button>
+        <button id="showQrBtn" class="secondary">แสดง QR ของลูกค้า</button>
+      </div>
+      
+    </div>
+  </section>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const PAGE = params.get('page') === 'staff' ? 'staff' : (params.get('id') ? 'card' : 'customer');
+  const TOKEN = (params.get('id') || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  const SITE_URL = location.origin + location.pathname;
+  let GOAL = 10;
+  const $ = id => document.getElementById(id);
+
+  // ---------- เรียกหลังบ้าน (Apps Script) ----------
+  async function call(action, ...args) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },  // แบบนี้ไม่ติดปัญหา CORS
+      body: JSON.stringify({ action, args })
+    });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error);
+    return j.data;
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function showMsg(box, text, type) {
+    box.textContent = text || '';
+    box.className = 'msg ' + (text ? (type || 'info') : '');
+  }
+  function busy(btn, on, label) {
+    if (on) { btn.dataset.label = btn.textContent; btn.textContent = label || 'กำลังโหลด...'; btn.disabled = true; }
+    else { if (btn.dataset.label) btn.textContent = btn.dataset.label; btn.disabled = false; }
+  }
+  function cardUrl(token) { return SITE_URL + '?id=' + token; }
+  function beep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.2, ctx.currentTime); o.start(); o.stop(ctx.currentTime + 0.15);
+    } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate(100);
+  }
+
+  // จำบัตรลูกค้าไว้ในเครื่อง
+  const STORE_KEY = 'cafe_card_token';
+  function saveToken(t) { try { localStorage.setItem(STORE_KEY, t); } catch (e) {} }
+  function loadToken() { try { return localStorage.getItem(STORE_KEY) || ''; } catch (e) { return ''; } }
+  function clearToken() { try { localStorage.removeItem(STORE_KEY); } catch (e) {} }
+
+  // ---------- วาดบัตรสะสมแต้ม ----------
+  const CUP_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<path d="M7 2.8c0 1.1 1.1 1.1 1.1 2.3M10.2 2.8c0 1.1 1.1 1.1 1.1 2.3M13.4 2.8c0 1.1 1.1 1.1 1.1 2.3" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/>' +
+    '<path d="M4 8h13v4.6A5.4 5.4 0 0 1 11.6 18H9.4A5.4 5.4 0 0 1 4 12.6z" fill="currentColor"/>' +
+    '<path d="M17 9.6h1.4a2.6 2.6 0 0 1 0 5.2H16.4" stroke="currentColor" stroke-width="1.8" fill="none"/>' +
+    '<rect x="2.8" y="19.4" width="15.4" height="1.8" rx=".9" fill="currentColor"/></svg>';
+
+  function renderCard(box, c, opts) {
+    opts = opts || {};
+    box.innerHTML = '';
+    const wrap = el('div', 'loyalty');
+
+    // ส่วนหัว
+    const inCycle = c.stamps >= GOAL ? GOAL : c.stamps % GOAL;
+    const top = el('div', 'l-top');
+    top.appendChild(el('div', 'l-label', 'Loyalty Card'));
+    top.appendChild(el('div', 'l-name', opts.title || ('สวัสดีคุณ ' + c.name)));
+    if (opts.meta) top.appendChild(el('div', 'l-meta', opts.meta));
+    const count = el('div', 'l-count');
+    count.appendChild(el('b', null, String(inCycle)));
+    count.appendChild(el('span', null, '/ ' + GOAL + ' แก้ว'));
+    top.appendChild(count);
+    const bar = el('div', 'l-bar'); const fill = el('i');
+    fill.style.width = (inCycle / GOAL * 100) + '%';
+    bar.appendChild(fill); top.appendChild(bar);
+        top.appendChild(el('div', 'l-hint', c.stamps >= GOAL
+      ? (c.locked ? 'แต้มครบแล้ว · รอถึงวันแลกฟรีของคุณ' : c.freeUsed ? 'แต้มครบแล้ว · เก็บไว้แลกในรอบเดือนถัดไป' : 'ครบแล้ว! แจ้งพนักงานเพื่อรับเครื่องดื่มฟรี')
+      : 'อีก ' + (GOAL - inCycle) + ' แก้ว รับฟรี 1 แก้ว'));
+    wrap.appendChild(top);
+
+    const freeCount = Math.floor(c.stamps / GOAL);
+    if (freeCount > 0 && !c.freeUsed && !c.locked) wrap.appendChild(el('div', 'l-ribbon', '🎉 คุณมีสิทธิ์รับเครื่องดื่มฟรี ' + freeCount + ' แก้ว'));
+
+    // ช่องแสตมป์
+    const grid = el('div', 'l-stamps');
+    const filled = Math.min(c.stamps, GOAL);
+    const from = (typeof opts.animateFrom === 'number') ? Math.min(opts.animateFrom, GOAL) : GOAL;
+    for (let i = 0; i < GOAL; i++) {
+      const s = el('div', 'l-stamp' + (i < filled ? ' on' : '') + (i < filled && i >= from ? ' pop' : ''));
+      if (i < filled) { s.innerHTML = CUP_SVG; s.style.animationDelay = ((i - from) * 0.12) + 's'; }
+      else s.textContent = String(i + 1);
+      grid.appendChild(s);
+    }
+    wrap.appendChild(grid);
+
+    // ช่องรางวัล
+    const ready = c.stamps >= GOAL && !c.freeUsed && !c.locked;
+    const reward = el('div', 'l-reward' + (ready ? ' on' : ''));
+    reward.appendChild(el('div', 'ico', '🎁'));
+    const rt = el('div');
+    rt.appendChild(el('b', null, 'แก้วที่ ' + (GOAL + 1) + ' ฟรี'));
+    rt.appendChild(el('small', null,
+      typeof c.daysLeft !== 'number' ? 'กำลังอัปเดตระบบ กรุณารีเฟรชหน้าอีกครั้งในอีกสักครู่'
+      : c.locked ? 'ถึงวันแลกฟรีในอีก ' + c.daysLeft + ' วัน (' + c.nextDate + ') · รอบแลกฟรีเริ่มทุกวันที่ ' + c.redeemDay + ' ของเดือน'
+      : c.freeUsed ? 'เดือนนี้แลกฟรีแล้ว · รอบถัดไปอีก ' + c.daysLeft + ' วัน (' + c.nextDate + ')'
+      : c.stamps >= GOAL ? (c.openDaysLeft <= 1 ? 'ถึงวันแลกฟรีแล้ว · แลกได้ภายในวันนี้เท่านั้น (1 ครั้ง)' : 'ถึงวันแลกฟรีแล้ว · แลกได้อีก ' + c.openDaysLeft + ' วัน (1 ครั้ง)')
+      : 'ถึงวันแลกฟรีแล้ว แต่แต้มยังไม่ครบ ' + GOAL + ' · รอรอบถัดไปอีก ' + c.daysLeft + ' วัน (' + c.nextDate + ')'));
+    reward.appendChild(rt);
+    wrap.appendChild(reward);
+
+    // QR
+    if (opts.qr && c.token) {
+      const tear = el('div', 'l-tear'); tear.appendChild(el('span'));
+      wrap.appendChild(tear);
+      const q = el('div', 'l-qr');
+      q.appendChild(el('div', 't', 'แสดง QR นี้ที่เคาน์เตอร์'));
+      const holder = el('div', 'qrimg');
+      q.appendChild(holder);
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(holder, { text: cardUrl(c.token), width: 200, height: 200,
+          colorDark: '#3a2314', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      } else holder.textContent = 'โหลดตัวสร้าง QR ไม่สำเร็จ';
+      q.appendChild(el('div')).appendChild(el('span', 'code', c.token));
+      if (opts.qrNote) q.appendChild(el('div', 'small', opts.qrNote));
+      wrap.appendChild(q);
+    }
+    box.appendChild(wrap);
+  }
+
+  // ================= ลูกค้า: เช็กด้วยอีเมล =================
+  function initCustomer() {
+    const saved = loadToken();
+    if (saved) { initCard(saved); return; }
+    $('customerView').classList.remove('hidden');
+    const go = async () => {
+      const btn = $('cBtn');
+      showMsg($('cMsg'));
+      busy(btn, true, 'กำลังตรวจสอบ...');
+      try {
+        const c = await call('checkCard', $('cPhone').value);
+        if (!c) {
+          showMsg($('cMsg'), 'ไม่พบอีเมลนี้ในระบบ สมัครสมาชิกได้ที่ฟอร์มด้านล่าง', 'err');
+          $('sEmail').value = $('cPhone').value;
+        } else {
+          saveToken(c.token);
+          $('customerView').classList.add('hidden');
+          initCard(c.token);
+        }
+      } catch (e) { showMsg($('cMsg'), e.message, 'err'); }
+      busy(btn, false);
+    };
+    $('cBtn').onclick = go;
+    $('cPhone').onkeydown = e => { if (e.key === 'Enter') go(); };
+    $('sBtn').onclick = async () => {
+      const btn = $('sBtn');
+      showMsg($('sMsg'));
+      busy(btn, true, 'กำลังสมัคร...');
+      try {
+        const c = await call('registerSelf', $('sEmail').value, $('sName').value, $('sConsent').checked, $('sHp').value);
+        saveToken(c.token);
+        $('customerView').classList.add('hidden');
+        initCard(c.token);
+      } catch (e) { showMsg($('sMsg'), e.message, 'err'); }
+      busy(btn, false);
+    };
+  }
+
+  // ================= บัตรส่วนตัว =================
+  function initCard(token) {
+    $('cardView').classList.remove('hidden');
+    $('pSwitch').onclick = () => { clearToken(); location.href = SITE_URL; };
+    let lastStamps = null;
+    const load = async () => {
+      try {
+        const c = await call('getCardByToken', token);
+        if (!c) { clearToken(); $('pCard').innerHTML = ''; $('pCard').appendChild(el('p', 'status', 'ไม่พบบัตรนี้ในระบบ')); return false; }
+        saveToken(c.token);
+        if (c.stamps !== lastStamps) {
+          renderCard($('pCard'), c, { meta: 'มาล่าสุด: ' + c.lastVisit, qr: true, animateFrom: lastStamps === null ? c.stamps : lastStamps });
+          if (lastStamps !== null) {
+            $('pCard').classList.remove('flash'); void $('pCard').offsetWidth; $('pCard').classList.add('flash');
+            showMsg($('pMsg'), c.stamps > lastStamps ? '☕ ได้รับแต้มเพิ่มแล้ว! ขอบคุณที่อุดหนุนนะคะ' : '🎁 แลกเครื่องดื่มฟรีเรียบร้อย', 'ok');
+          }
+          lastStamps = c.stamps;
+        }
+        return true;
+      } catch (e) { showMsg($('pMsg'), e.message, 'err'); return true; }
+    };
+    load().then(ok => { if (ok) setInterval(() => { if (!document.hidden) load(); }, 10000); });
+  }
+
+  // ================= พนักงาน =================
+  let PIN = '';
+  let current = null;
+  let showQr = false;
+  let scanning = false, lastScan = { text: '', at: 0 };
+
+  function initStaff() {
+    $('staffView').classList.remove('hidden');
+    $('subtitle').textContent = 'หน้าพนักงาน';
+
+    const login = async () => {
+      const btn = $('loginBtn');
+      busy(btn, true);
+      try {
+        if (await call('staffLogin', $('pin').value)) {
+          PIN = $('pin').value;
+          $('loginBox').classList.add('hidden');
+          $('staffPanel').classList.remove('hidden');
+          $('scanInput').focus();
+        } else showMsg($('loginMsg'), 'PIN ไม่ถูกต้อง', 'err');
+      } catch (e) { showMsg($('loginMsg'), e.message, 'err'); }
+      busy(btn, false);
+    };
+    $('loginBtn').onclick = login;
+    $('pin').onkeydown = e => { if (e.key === 'Enter') login(); };
+
+    $('fileScan').onchange = async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file || typeof Html5Qrcode === 'undefined') return;
+      try {
+        const text = await new Html5Qrcode('reader-file').scanFile(file, false);
+        processScan(text);
+      } catch (err) { showMsg($('scanMsg'), 'อ่าน QR จากรูปไม่ได้ ลองถ่ายใหม่ให้ชัดและใกล้ขึ้น', 'err'); }
+    };
+
+    $('scanInput').onkeydown = e => {
+      if (e.key === 'Enter' && $('scanInput').value.trim()) {
+        processScan($('scanInput').value.trim());
+        $('scanInput').value = '';
+      }
+    };
+
+    const find = async () => {
+      const btn = $('findBtn');
+      showMsg($('sMsg'));
+      $('regBox').classList.add('hidden');
+      busy(btn, true, 'กำลังค้นหา...');
+      try {
+        const c = await call('staffFind', PIN, $('sPhone').value);
+        if (c) { showQr = false; showCustomer(c); }
+        else {
+          $('custBox').classList.add('hidden');
+          $('regPhone').textContent = $('sPhone').value.trim().toLowerCase();
+          $('regName').value = '';
+          $('regBox').classList.remove('hidden');
+          $('regName').focus();
+        }
+      } catch (e) { showMsg($('sMsg'), e.message, 'err'); }
+      busy(btn, false);
+    };
+    $('findBtn').onclick = find;
+    $('sPhone').onkeydown = e => { if (e.key === 'Enter') find(); };
+
+    $('regBtn').onclick = async () => {
+      const btn = $('regBtn');
+      busy(btn, true, 'กำลังสมัคร...');
+      try {
+        const c = await call('staffRegister', PIN, $('sPhone').value, $('regName').value);
+        $('regBox').classList.add('hidden');
+        showQr = true;
+        showCustomer(c);
+        showMsg($('sMsg'), '✅ สมัครเรียบร้อย ให้ลูกค้าสแกน QR ด้วยกล้องมือถือเพื่อเปิดบัตรของตัวเอง', 'ok');
+      } catch (e) { showMsg($('sMsg'), e.message, 'err'); }
+      busy(btn, false);
+    };
+
+    const add = async (n, btn) => {
+      busy(btn, true, '...');
+      try {
+        const c = await call('staffAddStamps', PIN, current.email, n);
+        busy(btn, false);
+        showCustomer(c);
+        showMsg($('sMsg'), '✅ เพิ่ม ' + n + ' แต้มให้คุณ ' + c.name + ' แล้ว', 'ok');
+      } catch (e) { busy(btn, false); showMsg($('sMsg'), e.message, 'err'); }
+    };
+    document.querySelectorAll('[data-add]').forEach(b => { b.onclick = () => add(Number(b.dataset.add), b); });
+    $('addNBtn').onclick = () => {
+      const n = Number($('addN').value);
+      if (!n || n < 1) { showMsg($('sMsg'), 'กรุณาใส่จำนวนแก้ว', 'err'); return; }
+      add(n, $('addNBtn'));
+      $('addN').value = '';
+    };
+
+    $('redeemBtn').onclick = async () => {
+      const menu = $('redeemMenu').value.trim();
+      if (!menu) { showMsg($('sMsg'), 'กรุณาระบุเมนูที่แลกฟรีก่อน', 'err'); $('redeemMenu').focus(); return; }
+      if (!confirm('ยืนยันแลก "' + menu + '" ฟรี 1 แก้ว ให้คุณ ' + current.name + '?')) return;
+      const btn = $('redeemBtn');
+      busy(btn, true, 'กำลังแลก...');
+      try {
+        const c = await call('staffRedeem', PIN, current.email, menu);
+        busy(btn, false);
+        $('redeemMenu').value = '';
+        showCustomer(c);
+        showMsg($('sMsg'), '🎁 แลก "' + menu + '" ฟรีเรียบร้อย เหลือ ' + c.stamps + ' แต้ม', 'ok');
+      } catch (e) { busy(btn, false); showCustomer(current); showMsg($('sMsg'), e.message, 'err'); }
+    };
+    $('showQrBtn').onclick = () => { showQr = !showQr; showCustomer(current); };
+  }
+
+  function onScan(text) {
+    const now = Date.now();
+    if (scanning) return;
+    if (text === lastScan.text && now - lastScan.at < 5000) return;
+    lastScan = { text, at: now };
+    processScan(text);
+  }
+
+  async function processScan(text) {
+    scanning = true;
+    showMsg($('scanMsg'), 'กำลังตรวจสอบ...', 'info');
+    try {
+      const n = $('autoAdd').checked ? Number($('autoN').value) : 0;
+      const r = await call('staffScan', PIN, text, n);
+      showQr = false;
+      showCustomer(r.customer);
+      const name = r.customer.name;
+      if (r.duplicate) {
+        showMsg($('scanMsg'), '⚠️ คุณ ' + name + ' เพิ่งได้แต้มไปเมื่อสักครู่ จึงไม่เพิ่มซ้ำ (ถ้าซื้อเพิ่มจริงให้กดปุ่ม +1 ด้านล่าง)', 'warn');
+      } else if (r.added > 0) {
+        beep();
+        showMsg($('scanMsg'), '✅ +' + r.added + ' แต้ม ให้คุณ ' + name + ' (รวม ' + r.customer.stamps + ')', 'ok');
+      } else {
+        showMsg($('scanMsg'), 'พบลูกค้า: คุณ ' + name, 'ok');
+      }
+      $('custBox').classList.remove('flash'); void $('custBox').offsetWidth; $('custBox').classList.add('flash');
+    } catch (e) { showMsg($('scanMsg'), e.message, 'err'); }
+    scanning = false;
+  }
+
+  function showCustomer(c) {
+    current = c;
+    renderCard($('sCard'), c, {
+      title: c.name + ' (' + c.email + ')',
+      meta: 'แลกฟรีไปแล้ว ' + c.freeRedeemed + ' แก้ว · สะสมทั้งหมด ' + c.totalStamps + ' แก้ว · มาล่าสุด ' + c.lastVisit,
+      qr: showQr,
+      qrNote: 'ให้ลูกค้าสแกนด้วยกล้องมือถือ เพื่อเปิดบัตรและบันทึกไว้ใช้ครั้งต่อไป'
+    });
+    $('redeemBtn').disabled = c.stamps < GOAL || c.freeUsed || c.locked;
+    $('showQrBtn').textContent = showQr ? 'ซ่อน QR' : 'แสดง QR ของลูกค้า';
+    $('custBox').classList.remove('hidden');
+  }
+
+  // ================= เริ่มทำงาน =================
+  (async () => {
+    let BACKEND = '';
+    try {
+      const cfg = await call('config');
+      BACKEND = cfg.version || '';
+      GOAL = cfg.goal;
+      const shop = SHOP_NAME || cfg.shopName;
+      document.title = shop + ' – สะสมแต้ม';
+      $('shopName').textContent = shop;
+      $('subtitle').textContent = 'สะสมครบ ' + GOAL + ' แก้ว รับฟรี 1 แก้ว';
+    } catch (e) {
+      $('subtitle').textContent = '';
+      showMsg($('globalMsg'), 'เชื่อมต่อระบบหลังบ้านไม่ได้ ตรวจสอบ API_URL ใน index.html และการ Deploy Apps Script (' + e.message + ')', 'err');
+      return;
+    }
+    if (PAGE === 'staff') {
+      initStaff();
+      $('subtitle').textContent = 'หน้าพนักงาน · หลังบ้าน ' + (BACKEND || 'เวอร์ชันเก่า (ยังไม่ได้ Deploy Code.gs ใหม่)');
+    }
+    else if (PAGE === 'card') initCard(TOKEN);
+    else initCustomer();
+  })();
+</script>
+</body>
+</html>
